@@ -1,0 +1,57 @@
+name: Googlebot & Discover SEO Audit
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  googlebot-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Googlebot & Discover Audit
+        run: |
+          python3 - << 'EOF'
+          import os, sys
+
+          errors = []
+          warnings = []
+
+          for dirpath, _, filenames in os.walk("app"):
+              for fn in filenames:
+                  if not fn.endswith((".ts", ".tsx")):
+                      continue
+                  full = os.path.join(dirpath, fn)
+                  txt = open(full, "r", encoding="utf-8", errors="ignore").read()
+
+                  if fn == "page.tsx" and ("'use client'" in txt or '"use client"' in txt):
+                      if not os.path.exists(os.path.join(dirpath, "layout.tsx")):
+                          errors.append(f"[CRITICAL - CANONICAL] {full}: Uses 'use client' without sibling layout.tsx.")
+
+                  if fn == "sitemap.ts":
+                      if "undefined" in txt or "/magazine/" in txt:
+                          errors.append(f"[CRITICAL - SITEMAP] {full}: Suspicious /undefined or non-existent route found.")
+
+                  if "openGraph" in txt:
+                      if "max-image-preview" not in txt:
+                          warnings.append(f"[WARNING - DISCOVER] {full}: Missing 'max-image-preview': 'large'.")
+                      if "images:" in txt and ".svg" in txt and "endsWith('.svg')" not in txt:
+                          warnings.append(f"[WARNING - DISCOVER] {full}: .svg used in openGraph (Discover needs .png/.jpg >= 1200px).")
+
+          print("=== GOOGLEBOT & DISCOVER AUDIT REPORT ===")
+          for w in warnings:
+              print(w)
+          for e in errors:
+              print(e)
+
+          if errors:
+              print(f"\nFAIL: Found {len(errors)} critical SEO/Googlebot issues!")
+              sys.exit(1)
+          else:
+              print("\nPASS: All pages pass Googlebot & Discover rules!")
+          EOF
