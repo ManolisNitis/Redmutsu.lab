@@ -19,7 +19,7 @@ jobs:
       - name: Verify External Links & Academic DOI Citations
         uses: lycheeverse/lychee-action@v2
         with:
-          args: --verbose --no-progress --accept 200,206,403,429 './**/*.{ts,tsx,md,mdx}'
+          args: --verbose --no-progress --accept 200,206,403,429 .
           fail: true
         env:
           GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
