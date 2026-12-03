@@ -1,0 +1,56 @@
+name: OWASP Top 10 Security & Header Auditor
+
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '0 6 * * 1' # Runs every Monday at 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  owasp-top-10-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run OWASP Top 10 Live Audit on redmutsu.org
+        run: |
+          python3 - << 'EOF'
+          import urllib.request, re, sys
+
+          TARGET = "https://redmutsu.org"
+          PAGES = ["/", "/editorial-policy"]
+
+          OWASP_HEADERS = {
+              "strict-transport-security": "A02 Cryptographic Failures (HSTS)",
+              "content-security-policy": "A03 Injection / XSS Defense (CSP)",
+              "x-frame-options": "A05 Security Misconfiguration (Clickjacking)",
+              "x-content-type-options": "A05 Security Misconfiguration (MIME Sniffing)",
+              "referrer-policy": "A01 Broken Access / Privacy (Referrer)",
+              "permissions-policy": "A05 Security Misconfiguration (Browser APIs)"
+          }
+
+          print(f"=== OWASP TOP 10 AUDIT: {TARGET} ===")
+          missing = 0
+
+          for path in PAGES:
+              url = TARGET + path
+              req = urllib.request.Request(url, headers={"User-Agent": "Redmutsu-OWASP-Bot/1.0"})
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  html = resp.read().decode("utf-8", errors="ignore")
+                  headers = {k.lower(): v for k, v in resp.headers.items()}
+                  print(f"\n[PAGE] {url} -> HTTP {resp.status}")
+
+                  if path == "/":
+                      for h, desc in OWASP_HEADERS.items():
+                          if h in headers:
+                              print(f"  [PASS] {desc}: {headers[h][:60]}")
+                          else:
+                              print(f"  [WARN] Missing {desc} ({h})")
+                              missing += 1
+
+                  mixed_http = re.findall(r'http://(?!www\.w3\.org)', html)
+                  unsafe_targets = re.findall(r'<a[^>]+target=["\']_blank["\'](?![^>]*rel=["\'][^"\']*noopener)', html, re.I)
+                  print(f"  [A02 Mixed Content] Insecure http:// links: {len(mixed_http)}")
+                  print(f"  [A04/A05 Tabnabbing] target=_blank without noopener: {len(unsafe_targets)}")
+
+          print(f"\nAudit complete. Missing recommended OWASP headers: {missing}")
+          EOF
