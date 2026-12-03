@@ -1,4 +1,4 @@
-# StarNet Bot Library & Open-Source AI Skills (`€0` Stack)
+# REDMUTSU LAB & Open-Source AI Skills (`€0` Stack)
 
 A lightweight, zero-cost collection of automated **GitHub Actions CI/CD security & SEO bots**, **Googlebot / Google Discover auditors**, and **modular AI agent skills (`SKILL.md`)** designed for modern Next.js & TypeScript web applications.
 
